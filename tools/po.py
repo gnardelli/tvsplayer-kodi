@@ -21,6 +21,8 @@ NEW = {
             "On Android phones and tablets: TVS Player (free) and TVS Player Pro (TV guide, rewind, recordings) on Google Play.",
             "Le tue playlist e la radio anche in qualsiasi browser, senza installare niente: https://tvsplayer.app\n"
             "Su telefoni e tablet Android: TVS Player (gratis) e TVS Player Pro (guida TV, replay, registrazioni) su Google Play."),
+    30047: ('Scan the code with your phone to open TVS Player Pro on Google Play.',
+            'Inquadra il codice con il telefono per aprire TVS Player Pro su Google Play.'),
 }
 
 # Same order as resource.language.en_gb/strings.po
@@ -41,7 +43,7 @@ T = {
            "Radios de cette playlist", "TVS Player dans le navigateur et sur Android",
            "Vos playlists et la radio aussi dans n’importe quel navigateur, sans rien installer : https://tvsplayer.app/fr/\n"
            "Sur téléphones et tablettes Android : TVS Player (gratuit) et TVS Player Pro (guide TV, retour en arrière, enregistrements) sur Google Play.",
-           "Général", "Vérifier les liens avant la lecture (ignorer ceux qui ne marchent pas)",
+           "Scannez le code avec votre téléphone pour ouvrir TVS Player Pro sur Google Play.", "Général", "Vérifier les liens avant la lecture (ignorer ceux qui ne marchent pas)",
            "Délai de vérification des liens (secondes)", "Radios à charger par pays", "Premier démarrage effectué"],
     "de": ["TV", "Radio", "Favoriten", "Playlists", "Suchen", "Alle", "M3U-Playlist hinzufügen (Webadresse)",
            "M3U-Playlist hinzufügen (Datei)", "Kostenlose Radiosender nach Land hinzufügen", "Adresse der Playlist (http://… .m3u)",
@@ -59,7 +61,7 @@ T = {
            "Radiosender dieser Playlist", "TVS Player im Browser und auf Android",
            "Deine Playlists und das Radio auch in jedem Browser, ohne Installation: https://tvsplayer.app/de/\n"
            "Auf Android-Handys und -Tablets: TVS Player (kostenlos) und TVS Player Pro (TV-Guide, Zurückspulen, Aufnahmen) bei Google Play.",
-           "Allgemein", "Links vor der Wiedergabe prüfen (defekte überspringen)", "Zeitlimit der Linkprüfung (Sekunden)",
+           "Scanne den Code mit dem Handy, um TVS Player Pro bei Google Play zu öffnen.", "Allgemein", "Links vor der Wiedergabe prüfen (defekte überspringen)", "Zeitlimit der Linkprüfung (Sekunden)",
            "Radiosender pro Land", "Erster Start erledigt"],
     "es": ["TV", "Radio", "Favoritos", "Listas", "Buscar", "Todos", "Añadir lista M3U (dirección web)",
            "Añadir lista M3U (archivo)", "Añadir radios gratuitas por país", "Dirección de la lista (http://… .m3u)",
@@ -77,7 +79,7 @@ T = {
            "Radios de esta lista", "TVS Player en el navegador y en Android",
            "Tus listas y la radio también en cualquier navegador, sin instalar nada: https://tvsplayer.app/es/\n"
            "En móviles y tablets Android: TVS Player (gratis) y TVS Player Pro (guía TV, retroceder, grabaciones) en Google Play.",
-           "General", "Comprobar los enlaces antes de reproducir (saltar los que no funcionan)",
+           "Escanea el código con el móvil para abrir TVS Player Pro en Google Play.", "General", "Comprobar los enlaces antes de reproducir (saltar los que no funcionan)",
            "Tiempo máximo de comprobación (segundos)", "Radios que cargar por país", "Primer inicio hecho"],
     "pt": ["TV", "Rádio", "Favoritos", "Listas", "Pesquisar", "Todos", "Adicionar lista M3U (endereço web)",
            "Adicionar lista M3U (ficheiro)", "Adicionar rádios gratuitas por país", "Endereço da lista (http://… .m3u)",
@@ -95,7 +97,7 @@ T = {
            "TVS Player no navegador e no Android",
            "As suas listas e a rádio também em qualquer navegador, sem instalar nada: https://tvsplayer.app/pt/\n"
            "Em telemóveis e tablets Android: TVS Player (gratuito) e TVS Player Pro (guia de TV, recuar, gravações) no Google Play.",
-           "Geral", "Verificar as ligações antes de reproduzir (saltar as que não funcionam)",
+           "Leia o código com o telemóvel para abrir o TVS Player Pro no Google Play.", "Geral", "Verificar as ligações antes de reproduzir (saltar as que não funcionam)",
            "Tempo máximo da verificação (segundos)", "Rádios a carregar por país", "Primeiro arranque feito"],
     "pl": ["TV", "Radio", "Ulubione", "Playlisty", "Szukaj", "Wszystkie", "Dodaj playlistę M3U (adres internetowy)",
            "Dodaj playlistę M3U (plik)", "Dodaj darmowe stacje radiowe według kraju", "Adres playlisty (http://… .m3u)",
@@ -113,7 +115,7 @@ T = {
            "Stacje radiowe z tej playlisty", "TVS Player w przeglądarce i na Androidzie",
            "Twoje playlisty i radio także w każdej przeglądarce, bez instalowania: https://tvsplayer.app/pl/\n"
            "Na telefonach i tabletach z Androidem: TVS Player (za darmo) i TVS Player Pro (program TV, cofanie, nagrania) w Google Play.",
-           "Ogólne", "Sprawdzaj linki przed odtworzeniem (pomijaj niedziałające)", "Limit czasu sprawdzania linków (sekundy)",
+           "Zeskanuj kod telefonem, aby otworzyć TVS Player Pro w Google Play.", "Ogólne", "Sprawdzaj linki przed odtworzeniem (pomijaj niedziałające)", "Limit czasu sprawdzania linków (sekundy)",
            "Liczba stacji radiowych na kraj", "Pierwsze uruchomienie wykonane"],
     "zh": ["电视", "电台", "收藏", "播放列表", "搜索", "全部", "添加 M3U 播放列表（网址）", "添加 M3U 播放列表（文件）",
            "按国家添加免费电台", "播放列表地址（http://… .m3u）", "播放列表名称", "此播放列表的内容", "自动（电视和电台）",
@@ -126,7 +128,7 @@ T = {
            "网络连接较差：频道可能无法播放", "此播放列表的电视频道", "此播放列表的电台", "浏览器和 Android 上的 TVS Player",
            "在任何浏览器中也能使用你的播放列表和电台，无需安装：https://tvsplayer.app/zh/\n"
            "Android 手机和平板：Google Play 上的 TVS Player（免费）和 TVS Player Pro（电视指南、回看、录制）。",
-           "常规", "播放前检查链接（跳过无法播放的链接）", "链接检查超时（秒）", "每个国家加载的电台数量", "已完成首次启动"],
+           "用手机扫描二维码，在 Google Play 打开 TVS Player Pro。", "常规", "播放前检查链接（跳过无法播放的链接）", "链接检查超时（秒）", "每个国家加载的电台数量", "已完成首次启动"],
     "ja": ["テレビ", "ラジオ", "お気に入り", "プレイリスト", "検索", "すべて", "M3U プレイリストを追加（Web アドレス）",
            "M3U プレイリストを追加（ファイル）", "国別に無料ラジオ局を追加", "プレイリストのアドレス（http://… .m3u）",
            "プレイリストの名前", "このプレイリストの内容", "自動（テレビとラジオ）", "テレビのみ", "ラジオのみ", "読み込み中…",
@@ -143,7 +145,7 @@ T = {
            "このプレイリストのラジオ局", "ブラウザと Android の TVS Player",
            "インストール不要で、どのブラウザでもプレイリストとラジオを使えます：https://tvsplayer.app/ja/\n"
            "Android スマホとタブレット：Google Play の TVS Player（無料）と TVS Player Pro（番組表、巻き戻し、録画）。",
-           "一般", "再生前にリンクを確認（動作しないリンクをスキップ）", "リンク確認のタイムアウト（秒）",
+           "スマートフォンでコードを読み取ると、Google Play で TVS Player Pro が開きます。", "一般", "再生前にリンクを確認（動作しないリンクをスキップ）", "リンク確認のタイムアウト（秒）",
            "国ごとに読み込むラジオ局の数", "初回起動済み"],
 }
 FOLDER = {"fr": "fr_fr", "de": "de_de", "es": "es_es", "pt": "pt_pt", "pl": "pl_pl", "zh": "zh_cn", "ja": "ja_jp"}

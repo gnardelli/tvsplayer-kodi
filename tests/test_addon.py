@@ -94,6 +94,13 @@ def main():
     check(entries[2]["url"].endswith("|User-Agent=MyAgent/1.0"), "#EXTVLCOPT user agent → Kodi header")
     check([e["type"] for e in entries] == ["tv", "tv", "tv", "radio", "radio", "tv"], "TV / radio detection")
     check(entries[5]["group"] == "Default" and entries[5]["name"] == "plain-entry.m3u8", "plain address line")
+    ua = m3u.parse('#EXTM3U\n#EXTINF:-1 tvg-id="x" http-user-agent=Mozilla/5.0 (X11; Linux) AppleWebKit '
+                   '(KHTML, like Gecko) Chrome/120" group-title="News",Rai 1 HD\nhttp://a\n', "D")
+    check(ua[0]["name"] == "Rai 1 HD" and ua[0]["group"] == "News", "name after an unquoted user agent with brackets (1.2.0): %s" % ua[0]["name"])
+    check(m3u.is_hls_stream("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:6\nseg1.ts") and not m3u.is_hls_stream(PLAYLIST), "single HLS stream told apart from a playlist")
+    one = m3u.single("https://www.example.com/live/Channel_One.m3u8?token=1", "Links")
+    gen = m3u.single("https://cdn.example.org/hls/index.m3u8", "Links")
+    check(one[0]["name"] == "Channel One" and gen[0]["name"] == "cdn.example.org" and one[0]["type"] == "tv", "one-channel playlist named after file or site")
 
     print("2. First start")
     if OFFLINE:
@@ -233,6 +240,13 @@ def main():
     finally:
         net.is_reachable, net.is_poor_connection = original, original_poor
     check(net.is_poor_connection() is False, "real check on this PC's internet: not poor")
+
+    print("11. About: TVS Player Pro QR code (1.2.0)")
+    del K.LOG[:]
+    call("action=about")
+    shows = [v for k, v in K.LOG if k == "builtin" and v.startswith("ShowPicture(")]
+    check(bool(shows) and shows[0].endswith("pro_qr.png)") and os.path.exists(shows[0][12:-1]),
+          "QR picture shown: %s" % shows[:1])
 
     print("\n%s" % ("ALL TESTS PASSED" if not check.failed else "%d TEST(S) FAILED" % check.failed))
     shutil.rmtree(K.PROFILE, ignore_errors=True)

@@ -32,6 +32,8 @@ Updates are installed automatically.
 - Only the channels of one playlist: **Playlists → your playlist → TV channels / Radio stations of this playlist**
 - In 9 languages (Kodi's language): English, Italian, French, German, Spanish, Portuguese, Polish, Chinese, Japanese
 - When no link answers because the internet is slow or missing, a message says so
+- A single channel address (.m3u8 stream) can be added as a playlist
+- **TVS Player in the browser and on Android**: a QR code opens TVS Player Pro on Google Play on your phone
 
 ## For developers
 

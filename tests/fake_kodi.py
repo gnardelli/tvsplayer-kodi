@@ -60,7 +60,7 @@ xbmcaddon = types.ModuleType("xbmcaddon")
 
 class _Addon(object):
     def getAddonInfo(self, key):
-        return {"name": "TVS Player", "icon": "icon.png", "fanart": "fanart.jpg", "profile": PROFILE}[key]
+        return {"name": "TVS Player", "icon": "icon.png", "fanart": "fanart.jpg", "profile": PROFILE, "path": ADDON_DIR}[key]
 
     def getLocalizedString(self, sid):
         return STRINGS.get(sid, "#%d" % sid)
@@ -83,6 +83,7 @@ xbmcaddon.Addon = _Addon
 # ── xbmcvfs ──────────────────────────────────────────────────────────────
 xbmcvfs = types.ModuleType("xbmcvfs")
 xbmcvfs.translatePath = lambda p: p
+xbmcvfs.exists = lambda p: os.path.exists(p)
 
 
 class _File(object):
