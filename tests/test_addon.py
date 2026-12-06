@@ -101,6 +101,14 @@ def main():
     one = m3u.single("https://www.example.com/live/Channel_One.m3u8?token=1", "Links")
     gen = m3u.single("https://cdn.example.org/hls/index.m3u8", "Links")
     check(one[0]["name"] == "Channel One" and gen[0]["name"] == "cdn.example.org" and one[0]["type"] == "tv", "one-channel playlist named after file or site")
+    ch1 = m3u.single("https://cdn.example.com/ch1/index.m3u8", "cdn.example.com")
+    ch2 = m3u.single("https://cdn.example.com/ch2/index.m3u8", "cdn.example.com")
+    check(ch1[0]["name"] == "ch1" and ch2[0]["name"] == "ch2", "two generic streams from one site keep two names (folder): %s, %s" % (ch1[0]["name"], ch2[0]["name"]))
+    check(m3u.single("https://x.tv/video24.m3u8", "G")[0]["name"] == "video24" and
+          m3u.single("https://x.tv/livetv/playlist_720.m3u8", "G")[0]["name"] == "livetv", "real names kept, numbered generic names skipped")
+    check(m3u.single("https://r.example/a/index.m3u8", "G", m3u.TYPE_RADIO)[0]["type"] == "radio" and
+          m3u.single("https://r.example/a/index.m3u8", "My Radio")[0]["type"] == "radio" and
+          m3u.single("https://r.example/a/index.m3u8", "G", m3u.TYPE_TV)[0]["type"] == "tv", "single stream honours Radio only / TV only / automatic")
 
     print("2. First start")
     if OFFLINE:

@@ -336,7 +336,7 @@ class Plugin(object):
                 text = net.get_text(playlist["source"])
             if playlist["kind"] != KIND_FILE and m3u.is_hls_stream(text):
                 # The address of one channel (.m3u8 stream), not a list: a playlist with that channel
-                entries = m3u.single(playlist["source"], playlist["name"])
+                entries = m3u.single(playlist["source"], playlist["name"], playlist["type_mode"])
             else:
                 entries = m3u.parse(text, playlist["name"], playlist["type_mode"])
         if not entries:

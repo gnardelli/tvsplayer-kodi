@@ -106,20 +106,36 @@ def is_hls_stream(text):
     return re.search(r"#EXT-X-(STREAM-INF|TARGETDURATION|MEDIA-SEQUENCE)", text[:8192], re.I) is not None
 
 
-def single(url, group):
-    """An HLS stream as a one-channel playlist, named after the file or, if generic, the site."""
-    file = url.split("?")[0].split("#")[0].rstrip("/").rsplit("/", 1)[-1]
+# Whole names that say nothing about the channel ("index", "master", "playlist_720", "chunklist_w1"...).
+# Anchored and with a separator before the number, so real names such as "video24" or "livetv" are kept.
+_GENERIC_NAME = re.compile(
+    r"^(index|master|playlist|chunklist|stream|live|main|mono|manifest|video|hls)([_\-]\w*\d\w*)?$", re.I)
+
+
+def _clean_part(part):
     try:
         from urllib.parse import unquote
-        file = unquote(file)
+        part = unquote(part)
     except Exception:
         pass
-    file = re.sub(r"[_+]+", " ", re.sub(r"\.(m3u8?|ts|mp4)$", "", file, flags=re.I)).strip()
-    host = re.match(r"^https?://([^/:?#]+)", url, re.I)
-    host = re.sub(r"^www\.", "", host.group(1), flags=re.I) if host else url
-    generic = re.match(r"^(index|master|playlist|chunklist|stream|live|main|mono|manifest|video|hls)", file, re.I)
-    name = host if not file or generic else file
-    return [{"name": name, "logo": "", "group": group, "url": url, "type": TV}]
+    return re.sub(r"[_+]+", " ", re.sub(r"\.(m3u8?|ts|mp4)$", "", part, flags=re.I)).strip()
+
+
+def single(url, group, type_mode=TYPE_AUTO):
+    """An HLS stream as a one-channel playlist. Name: the file name or, if generic, the nearest folder
+    that is not ("/ch1/index.m3u8" -> "ch1"), and only then the site, so two streams from one site
+    stay two channels. Type as chosen for the playlist (automatic: the same rules as parse())."""
+    path = re.sub(r"^[a-z][a-z0-9+.\-]*://[^/]*", "", url.split("?")[0].split("#")[0], flags=re.I)
+    name = ""
+    for part in reversed([p for p in path.split("/") if p]):
+        part = _clean_part(part)
+        if part and not _GENERIC_NAME.match(part.replace(" ", "_")):
+            name = part
+            break
+    if not name:
+        host = re.match(r"^https?://([^/:?#]+)", url, re.I)
+        name = re.sub(r"^www\.", "", host.group(1), flags=re.I) if host else url
+    return [{"name": name, "logo": "", "group": group, "url": url, "type": _type_of(type_mode, {}, group, url)}]
 
 
 def _type_of(type_mode, attrs, group, url):
