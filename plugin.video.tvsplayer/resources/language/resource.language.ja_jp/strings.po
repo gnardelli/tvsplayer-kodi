@@ -197,6 +197,38 @@ msgctxt "#30047"
 msgid "Scan the code with your phone to open TVS Player Pro on Google Play."
 msgstr "スマートフォンでコードを読み取ると、Google Play で TVS Player Pro が開きます。"
 
+msgctxt "#30050"
+msgid "TV favourites"
+msgstr "テレビのお気に入り"
+
+msgctxt "#30051"
+msgid "Radio favourites"
+msgstr "ラジオのお気に入り"
+
+msgctxt "#30052"
+msgid "Search favourites"
+msgstr "お気に入りを検索"
+
+msgctxt "#30053"
+msgid "Search in"
+msgstr "検索対象"
+
+msgctxt "#30054"
+msgid "All playlists"
+msgstr "すべてのプレイリスト"
+
+msgctxt "#30055"
+msgid "This playlist is already in your playlists: {0}"
+msgstr "このプレイリストは既に追加されています：{0}"
+
+msgctxt "#30056"
+msgid "By country"
+msgstr "国別"
+
+msgctxt "#30057"
+msgid "Unknown country"
+msgstr "不明な国"
+
 msgctxt "#30100"
 msgid "General"
 msgstr "一般"

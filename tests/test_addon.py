@@ -110,6 +110,20 @@ def main():
           m3u.single("https://r.example/a/index.m3u8", "My Radio")[0]["type"] == "radio" and
           m3u.single("https://r.example/a/index.m3u8", "G", m3u.TYPE_TV)[0]["type"] == "tv", "single stream honours Radio only / TV only / automatic")
 
+    countries = [e["country"] for e in m3u.parse(u"""#EXTM3U
+#EXTINF:-1 tvg-id="LA7.it@HD" group-title="General",LA7 HD (1080p)
+http://a/1
+#EXTINF:-1 http-user-agent=Mozilla/5.0 (KHTML, like Gecko) Chrome" group-title="Movies",FILMBOX+ Comedy Magyar
+http://a/2
+#EXTINF:-1 group-title="x",DE: ZDF
+http://a/3
+#EXTINF:-1 tvg-language="Polish",TVP 1
+http://a/4
+#EXTINF:-1,CNN
+http://a/5
+""", "X")]
+    check(countries == ["IT", "HU", "DE", "PL", ""], "country of the channels: %s" % countries)
+
     print("2. First start")
     if OFFLINE:
         K.ANSWERS[:] = [False]                       # decline the radio stations
@@ -169,21 +183,33 @@ def main():
     check(K.RESOLVED and K.RESOLVED[-1][0] and K.RESOLVED[-1][1].endswith("/stream.m3u8"),
           "dead first link skipped, second plays: %s" % K.RESOLVED[-1:])
 
-    print("5. Favourites")
-    K.ANSWERS[:] = [1]                                   # which link? → second
+    from tvsplayer import store as store_module  # noqa: E402
+    learned = store_module.Store(K.PROFILE)
+    check(learned.ordered_links(["http://127.0.0.1:9/dead.m3u8", "http://127.0.0.1:%d/stream.m3u8" % port])[0].endswith("/stream.m3u8"),
+          "learned: the link that worked is tried first next time")
+
+    print("5. Favourites (TV and radio are two lists)")
+    K.ANSWERS[:] = [0]                                   # which link? → the first (the working one, now first)
     call("action=fav_add&type=tv&group=News&name=News+One")
     K.ANSWERS[:] = []
     call("action=fav_add&type=radio&group=Music&name=Radio+Rock")
+    call("action=fav_add&type=tv&group=Sport&name=" + "Sport%2C+%22Live%22")
     favs = call("action=favorites")
-    check(labels(favs) == ["News One", "Radio Rock"], "two favourites")
+    check(labels(favs) == ["TV favourites (2)", "Radio favourites (1)", "Search favourites"], "favourites menu %s" % labels(favs))
+    check(labels(call("action=favorites&type=tv")) == ["News One", 'Sport, "Live"'], "TV favourites")
+    check(labels(call("action=favorites&type=radio")) == ["Radio Rock"], "radio favourites")
+    check("stream.m3u8" in call("action=favorites&type=tv")[0][0], "favourite keeps the working link")
+    sport_url = "http://127.0.0.1:%d/sport.m3u8|User-Agent=MyAgent/1.0" % port
+    call("action=fav_move&offset=-1&" + __import__("urllib.parse").parse.urlencode({"url": sport_url}))
+    check(labels(call("action=favorites&type=tv")) == ['Sport, "Live"', "News One"], "moved up inside the TV list")
+    check(labels(call("action=favorites&q=rock")) == ["Radio Rock"], "search in favourites")
     rock_url = "http://127.0.0.1:%d/rock.mp3" % port
-    call("action=fav_move&offset=-1&url=" + rock_url)
-    check(labels(call("action=favorites")) == ["Radio Rock", "News One"], "moved up")
     call("action=fav_remove&url=" + rock_url)
-    check(labels(call("action=favorites")) == ["News One"], "removed")
+    check(labels(call("action=favorites&type=radio")) == [], "removed")
 
     print("6. Search")
-    K.ANSWERS[:] = ["radio"]
+    several = len(store_module.Store(K.PROFILE).playlists()) > 1
+    K.ANSWERS[:] = ([0] if several else []) + ["radio"]   # (online: "Search in" → all playlists)
     call("action=search_ask", handle=-1)
     update = [v for k, v in K.LOG if k == "builtin"][-1]
     check("q=radio" in update and "replace" not in update, "opens the results with the query: %s" % update)
@@ -194,6 +220,34 @@ def main():
     check(labels(found)[-2:] == ["Radio Rock", "Radio Pop"] and "News One" not in labels(found),
           "found the test radios (%d results)" % len(found))
 
+    print("6b. Same playlist again, search in one playlist")
+    K.ANSWERS[:] = ["http://127.0.0.1:%d/list.m3u/" % port]
+    call("action=pl_add_url")
+    oks = [v for k, v in K.LOG if k == "ok"]
+    check(oks and "already" in oks[-1] and "My list" in oks[-1], "same address again: refused (%s)" % oks[-1:])
+    check(labels(call("action=playlists")).count("My list") == 1, "still once")
+    K.ANSWERS[:] = ["http://127.0.0.1:%d/two.m3u" % port, "Second", 0]
+    with open(os.path.join(WWW, "two.m3u"), "w", encoding="utf-8") as f:
+        f.write(u"#EXTM3U\n#EXTINF:-1 group-title=\"Music\",Radio Jazz\nhttp://127.0.0.1:%d/rock.mp3\n" % port)
+    call("action=pl_add_url")
+    pls_now = store_module.Store(K.PROFILE).playlists()
+    second = [p_ for p_ in pls_now if p_["name"] == "Second"][0]
+    K.ANSWERS[:] = [pls_now.index(second) + 1, "radio"]   # "Search in" → Second
+    call("action=search_ask", handle=-1)
+    update = [v for k, v in K.LOG if k == "builtin"][-1]
+    check("pl=" + second["id"] in update, "search remembers the playlist: %s" % update)
+    found = call("action=search&q=radio&pl=" + second["id"])
+    check(labels(found) == ["Radio Jazz"], "search in one playlist: %s" % labels(found))
+    # Added twice before this version: removed at start, the channels stay
+    raw = store_module.Store(K.PROFILE)
+    twin = dict(second, id="twin123456ab")
+    raw._save("playlists.json", raw.playlists() + [twin])
+    call()
+    check(len([p_ for p_ in store_module.Store(K.PROFILE).playlists() if p_["name"] == "Second"]) == 1, "duplicate removed at start")
+    print("6c. Cleaned names")
+    check(m3u.clean_name("News 24 HD (720p) [Geo-blocked]") == "News 24" and m3u.clean_name("Radio 105") == "Radio 105",
+          "names cleaned: %s" % m3u.clean_name("News 24 HD (720p) [Geo-blocked]"))
+
     print("7. Playlists menu and delete")
     pls = call("action=playlists")
     check(labels(pls)[-3:] == ["[B]+ Add M3U playlist (web address)[/B]", "[B]+ Add M3U playlist (file)[/B]",
@@ -202,7 +256,7 @@ def main():
     K.ANSWERS[:] = [True]
     call("action=pl_delete&id=" + my_id)
     check("My list" not in labels(call("action=playlists")), "playlist deleted")
-    check(labels(call("action=favorites")) == ["News One"], "favourites stay after delete")
+    check(labels(call("action=favorites&type=tv")) == ['Sport, "Live"', "News One"], "favourites stay after delete")
 
     print("8. Errors are friendly")
     K.ANSWERS[:] = ["http://127.0.0.1:9/nothing.m3u", "Broken", 0]

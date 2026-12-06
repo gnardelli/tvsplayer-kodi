@@ -99,13 +99,22 @@ class Plugin(object):
             xbmcplugin.endOfDirectory(self.handle, succeeded=False)
         xbmc.executebuiltin("Container.Refresh")
 
+    def _playlist_names(self, channel):
+        playlists = self.store.playlists()
+        if len(playlists) < 2:
+            return ""
+        by_id = {p["id"]: p.get("name", "") for p in playlists}
+        return ", ".join(by_id[i] for i in channel.get("pls", []) if by_id.get(i))
+
     def _channel_item(self, channel):
         stream_type = channel["type"]
         links = len(channel["links"])
         item = xbmcgui.ListItem(label=channel["name"], label2=(_(30038).format(links) if links > 1 else ""))
         logo = channel["logo"] or ("DefaultMusicSongs.png" if stream_type == m3u.RADIO else "DefaultTVShows.png")
         item.setArt({"icon": logo, "thumb": logo, "fanart": FANART})
-        _set_info(item, channel["name"], stream_type, channel["group"])
+        # With 2+ playlists: which playlist(s) the channel comes from, before its category
+        names = self._playlist_names(channel)
+        _set_info(item, channel["name"], stream_type, (names + " · " if names else "") + channel["group"])
         item.setProperty("IsPlayable", "true")
         key = {"type": stream_type, "group": channel["group"], "name": channel["name"]}
         item.addContextMenuItems([
@@ -116,6 +125,7 @@ class Plugin(object):
 
     # ── main menu ────────────────────────────────────────────────────────
     def do_root(self):
+        self.store.dedupe_playlists()   # the same playlist added twice before this was checked
         self._first_start()
         self._folder(_(30000), "DefaultTVShows.png", action="groups", type=m3u.TV)
         self._folder(_(30001), "DefaultMusicSongs.png", action="groups", type=m3u.RADIO)
@@ -154,21 +164,35 @@ class Plugin(object):
     def do_groups(self):
         stream_type = self.params.get("type", m3u.TV)
         pl = self.params.get("pl", "")   # only one playlist (from Playlists → the playlist)
-        groups = self.store.groups(stream_type, pl or None)
+        country = self.params.get("country") or None
+        groups = self.store.groups(stream_type, pl or None, country)
         if not groups:
             self._folder(_(30026), "DefaultPlaylist.png", action="playlists")
             return self._end()
-        total = sum(n for _g, n in groups)
-        self._folder("%s (%d)" % (_(30005), total), "DefaultFolder.png", action="channels", type=stream_type, group="", pl=pl)
+        # With 2+ countries: a folder to see the channels of one country (like the website and the apps)
+        if not country and not pl and len(self.store.countries(stream_type)) > 1:
+            self._folder("[B]%s[/B]" % _(30056), "DefaultCountry.png", action="countries", type=stream_type)
+        # a channel in several categories counts once
+        total = len(self.store.channels(stream_type, playlist_id=pl or None, country=country))
+        self._folder("%s (%d)" % (_(30005), total), "DefaultFolder.png", action="channels", type=stream_type, group="",
+                     pl=pl, country=country or "")
         for group, count in groups:
             self._folder("%s (%d)" % (group, count), "DefaultFolder.png",
-                         action="channels", type=stream_type, group=group, pl=pl)
+                         action="channels", type=stream_type, group=group, pl=pl, country=country or "")
+        self._end()
+
+    def do_countries(self):
+        stream_type = self.params.get("type", m3u.TV)
+        for code, count in self.store.countries(stream_type):
+            label = _(30057) if code == "?" else m3u.COUNTRY_NAMES.get(code, code)
+            self._folder("%s (%d)" % (label, count), "DefaultCountry.png", action="groups", type=stream_type, country=code)
         self._end()
 
     def do_channels(self):
         stream_type = self.params.get("type", m3u.TV)
         group = self.params.get("group") or None
-        for channel in self.store.channels(stream_type, group, playlist_id=self.params.get("pl") or None):
+        country = self.params.get("country") or None
+        for channel in self.store.channels(stream_type, group, playlist_id=self.params.get("pl") or None, country=country):
             self._channel_item(channel)
         xbmcplugin.addSortMethod(self.handle, xbmcplugin.SORT_METHOD_UNSORTED)
         xbmcplugin.addSortMethod(self.handle, xbmcplugin.SORT_METHOD_LABEL)
@@ -186,11 +210,18 @@ class Plugin(object):
             timeout = ADDON.getSettingInt("probe_timeout")
         except Exception:
             check, timeout = True, 4
+        links = self.store.ordered_links(links)
         if not check or len(links) == 1:
             return links[0]
+        failed = []
         for url in links:
             if net.is_reachable(url, timeout=timeout):
+                # Learned: this one works, the ones before did not (tried in this order next time)
+                for bad in failed:
+                    self.store.set_check(bad, False)
+                self.store.set_check(url, True)
                 return url
+            failed.append(url)
         # None answered in time: with a poor connection say so (it is not the channel's fault);
         # slow live streams: let Kodi try the first one anyway
         if net.is_poor_connection():
@@ -218,7 +249,7 @@ class Plugin(object):
         channel = self._find_channel()
         if not channel:
             return
-        links = channel["links"]
+        links = self.store.ordered_links(channel["links"])
         index = xbmcgui.Dialog().select(channel["name"], [_link_label(i, u) for i, u in enumerate(links)])
         if index < 0:
             return
@@ -232,7 +263,7 @@ class Plugin(object):
         channel = self._find_channel()
         if not channel:
             return
-        links = channel["links"]
+        links = self.store.ordered_links(channel["links"])
         index = 0
         if len(links) > 1:
             index = xbmcgui.Dialog().select(_(30036), [_link_label(i, u) for i, u in enumerate(links)])
@@ -243,7 +274,21 @@ class Plugin(object):
         _notify(_(30031))
 
     def do_favorites(self):
-        for fav in self.store.favorites():
+        """TV and radio favourites are two lists (like the Android apps), plus a search in both."""
+        stream_type = self.params.get("type")
+        query = self.params.get("q")
+        favorites = self.store.favorites()
+        if not stream_type and query is None:
+            tv = len([f for f in favorites if f["type"] != m3u.RADIO])
+            self._folder("%s (%d)" % (_(30050), tv), "DefaultTVShows.png", action="favorites", type=m3u.TV)
+            self._folder("%s (%d)" % (_(30051), len(favorites) - tv), "DefaultMusicSongs.png", action="favorites", type=m3u.RADIO)
+            self._folder(_(30052), "DefaultAddonsSearch.png", action="fav_search")
+            return self._end()
+        if query is not None:
+            favorites = [f for f in favorites if query.lower() in f["name"].lower()]
+        else:
+            favorites = [f for f in favorites if (f["type"] == m3u.RADIO) == (stream_type == m3u.RADIO)]
+        for fav in favorites:
             item = xbmcgui.ListItem(label=fav["name"], label2=fav["group"])
             logo = fav["logo"] or ("DefaultMusicSongs.png" if fav["type"] == m3u.RADIO else "DefaultTVShows.png")
             item.setArt({"icon": logo, "thumb": logo, "fanart": FANART})
@@ -259,6 +304,13 @@ class Plugin(object):
                 item, isFolder=False)
         self._end("videos")
 
+    def do_fav_search(self):
+        query = xbmcgui.Dialog().input(_(30052))
+        if not query:
+            return self._end_action()
+        xbmcplugin.endOfDirectory(self.handle, succeeded=False)
+        xbmc.executebuiltin("Container.Update(%s)" % self.url(action="favorites", q=query))
+
     def do_fav_remove(self):
         self.store.remove_favorite(self.params.get("url", ""))
         xbmc.executebuiltin("Container.Refresh")
@@ -269,11 +321,21 @@ class Plugin(object):
 
     # ── search ───────────────────────────────────────────────────────────
     def do_search_ask(self):
-        """Search entry of the main menu (an action, not a folder): keyboard, then the results list."""
+        """Search entry of the main menu (an action, not a folder): with 2+ playlists all of them or one
+        (like the website), then the keyboard, then the results list."""
+        playlists = self.store.playlists()
+        params = {"action": "search"}
+        if len(playlists) > 1:
+            index = xbmcgui.Dialog().select(_(30053), [_(30054)] + [p["name"] for p in playlists])
+            if index < 0:
+                return
+            if index > 0:
+                params["pl"] = playlists[index - 1]["id"]
         query = xbmcgui.Dialog().input(_(30034)).strip()
         if query:
             # The query is in the address, so going back to the results does not ask again
-            xbmc.executebuiltin("Container.Update(%s)" % self.url(action="search", q=query))
+            params["q"] = query
+            xbmc.executebuiltin("Container.Update(%s)" % self.url(**params))
 
     def do_search(self):
         query = self.params.get("q")
@@ -282,8 +344,9 @@ class Plugin(object):
             query = xbmcgui.Dialog().input(_(30034)).strip()
             if not query:
                 return self._end()
+        playlist_id = self.params.get("pl") or None
         for stream_type in (m3u.TV, m3u.RADIO):
-            for channel in self.store.channels(stream_type, query=query):
+            for channel in self.store.channels(stream_type, query=query, playlist_id=playlist_id):
                 self._channel_item(channel)
         self._end("videos")
 
@@ -365,7 +428,10 @@ class Plugin(object):
 
     def do_pl_add_url(self):
         url = xbmcgui.Dialog().input(_(30009), "http://")
-        if url and url.lower().startswith(("http://", "https://")) and len(url) > 10:
+        twin = self.store.find_playlist(url) if url else None
+        if twin:
+            xbmcgui.Dialog().ok(ADDON_NAME, _(30055).format(twin["name"]))
+        elif url and url.lower().startswith(("http://", "https://")) and len(url) > 10:
             name = xbmcgui.Dialog().input(_(30010), urlparse(url).hostname or "Playlist")
             type_mode = self._ask_type() if name else None
             if name and type_mode:
@@ -377,7 +443,10 @@ class Plugin(object):
 
     def do_pl_add_file(self):
         path = xbmcgui.Dialog().browseSingle(1, _(30007), "files", ".m3u|.m3u8")
-        if path:
+        twin = self.store.find_playlist(path) if path else None
+        if twin:
+            xbmcgui.Dialog().ok(ADDON_NAME, _(30055).format(twin["name"]))
+        elif path:
             default = path.replace("\\", "/").rsplit("/", 1)[-1].rsplit(".", 1)[0]
             name = xbmcgui.Dialog().input(_(30010), default)
             type_mode = self._ask_type() if name else None
@@ -404,6 +473,10 @@ class Plugin(object):
         if index < 0:
             return
         code, name, _count = countries[index]
+        twin = self.store.find_playlist(radiobrowser.source(code))
+        if twin:
+            xbmcgui.Dialog().ok(ADDON_NAME, _(30055).format(twin["name"]))
+            return
         playlist = self.store.add_playlist(_(30041).format(name), radiobrowser.source(code), KIND_RADIO,
                                            m3u.TYPE_RADIO)
         self._load_with_progress(playlist, delete_on_error=True)

@@ -67,5 +67,6 @@ def stations(country_code, limit=500):
             "group": tag.title() if tag else "Other",
             "url": url,
             "type": RADIO,
+            "country": (country_code or "").upper().replace("GB", "UK"),   # stations of that country
         })
     return entries

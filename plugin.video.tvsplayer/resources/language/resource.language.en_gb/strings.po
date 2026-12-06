@@ -173,6 +173,38 @@ msgctxt "#30041"
 msgid "Radio stations – {0}"
 msgstr ""
 
+msgctxt "#30050"
+msgid "TV favourites"
+msgstr ""
+
+msgctxt "#30051"
+msgid "Radio favourites"
+msgstr ""
+
+msgctxt "#30052"
+msgid "Search favourites"
+msgstr ""
+
+msgctxt "#30053"
+msgid "Search in"
+msgstr ""
+
+msgctxt "#30054"
+msgid "All playlists"
+msgstr ""
+
+msgctxt "#30055"
+msgid "This playlist is already in your playlists: {0}"
+msgstr ""
+
+msgctxt "#30056"
+msgid "By country"
+msgstr ""
+
+msgctxt "#30057"
+msgid "Unknown country"
+msgstr ""
+
 # Settings
 msgctxt "#30042"
 msgid "Poor internet connection: the channel may not start"
